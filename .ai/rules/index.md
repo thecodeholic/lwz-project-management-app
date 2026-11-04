@@ -17,5 +17,6 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Policies/** | .ai/rules/policies.md |
 | app/Http/Requests/** | .ai/rules/requests.md |
 | app/Http/Resources/** | .ai/rules/resources.md |
+| routes/** | .ai/rules/routes.md |
 | tests/** | .ai/rules/tests.md |
 | resources/js/types/** | .ai/rules/types.md |
