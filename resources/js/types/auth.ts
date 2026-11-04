@@ -12,6 +12,10 @@ export type User = {
 
 export type Auth = {
     user: User;
+    can: {
+        create_project: boolean;
+        manage_users: boolean;
+    };
 };
 
 export type Passkey = {

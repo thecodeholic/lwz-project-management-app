@@ -53,7 +53,7 @@ class TaskController extends Controller
     {
         return Inertia::render('tasks/create', [
             'projectId' => $request->integer('project_id') ?: null,
-            ...$this->formOptions($request),
+            ...$this->formOptions(),
         ]);
     }
 
@@ -63,13 +63,8 @@ class TaskController extends Controller
     #[Authorize('create', Task::class)]
     public function store(TaskRequest $request): RedirectResponse
     {
-        $task = new Task($request->safe()->except(['image', 'remove_image', 'assigned_user_id']));
+        $task = new Task($request->safe()->except(['image', 'remove_image']));
         $task->created_by = $request->user()->id;
-
-        if ($request->canAssign()) {
-            $task->assigned_user_id = $request->validated('assigned_user_id');
-        }
-
         $task->syncImage($request->file('image'));
         $task->save();
 
@@ -92,26 +87,23 @@ class TaskController extends Controller
      * Show the form for editing a task.
      */
     #[Authorize('update', 'task')]
-    public function edit(Request $request, Task $task): Response
+    public function edit(Task $task): Response
     {
         return Inertia::render('tasks/edit', [
             'task' => TaskResource::make($task->load(['project', 'assignee'])),
-            ...$this->formOptions($request),
+            ...$this->formOptions(),
         ]);
     }
 
     /**
      * Update a task.
+     *
+     * The assignee is only changed when the request sends the field.
      */
     #[Authorize('update', 'task')]
     public function update(TaskRequest $request, Task $task): RedirectResponse
     {
-        $task->fill($request->safe()->except(['image', 'remove_image', 'assigned_user_id']));
-
-        if ($request->canAssign() && $request->has('assigned_user_id')) {
-            $task->assigned_user_id = $request->validated('assigned_user_id');
-        }
-
+        $task->fill($request->safe()->except(['image', 'remove_image']));
         $task->syncImage($request->file('image'), $request->boolean('remove_image'));
         $task->save();
 
@@ -136,21 +128,14 @@ class TaskController extends Controller
     /**
      * Get the options shared by the create and edit forms.
      *
-     * The user list is only sent to users who may assign tasks.
-     *
      * @return array<string, mixed>
      */
-    private function formOptions(Request $request): array
+    private function formOptions(): array
     {
-        $canAssign = $request->user()->can('assign', Task::class);
-
         return [
             'statuses' => Status::options(),
             'projects' => $this->projectOptions(),
-            'users' => $canAssign ? $this->userOptions() : [],
-            'can' => [
-                'assign' => $canAssign,
-            ],
+            'users' => $this->userOptions(),
         ];
     }
 

@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * The page components are built in a later phase, so their existence is not asserted.
- */
-const PROJECT_PAGES_EXIST = false;
-
-/**
  * @return array<string, mixed>
  */
 function validProjectPayload(array $overrides = []): array
@@ -39,7 +34,7 @@ describe('index', function () {
             ->get(route('projects.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('projects/index', PROJECT_PAGES_EXIST)
+                ->component('projects/index')
                 ->has('projects.data', 3)
                 ->where('can.create', false));
     });
@@ -73,7 +68,7 @@ describe('show', function () {
             ->get(route('projects.show', $project))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('projects/show', PROJECT_PAGES_EXIST)
+                ->component('projects/show')
                 ->where('project.id', $project->id)
                 ->has('tasks.data', 2)
                 ->where('project.can.update', false));

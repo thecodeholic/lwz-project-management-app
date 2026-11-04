@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * The page components are built in a later phase, so their existence is not asserted.
- */
-const TASK_PAGES_EXIST = false;
-
-/**
  * @return array<string, mixed>
  */
 function validTaskPayload(Project $project, array $overrides = []): array
@@ -42,7 +37,7 @@ describe('index', function () {
             ->get(route('tasks.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tasks/index', TASK_PAGES_EXIST)
+                ->component('tasks/index')
                 ->has('tasks.data', 3)
                 ->where('can.create', true));
     });
@@ -70,7 +65,7 @@ describe('show', function () {
             ->get(route('tasks.show', $task))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tasks/show', TASK_PAGES_EXIST)
+                ->component('tasks/show')
                 ->where('task.id', $task->id)
                 ->where('task.project.id', $task->project_id)
                 ->where('task.can.update', false)
@@ -79,20 +74,16 @@ describe('show', function () {
 });
 
 describe('create', function () {
-    test('the user list is only sent to admins', function (bool $isAdmin, int $expectedUsers) {
-        $user = $isAdmin ? User::factory()->admin()->create() : User::factory()->create();
+    test('regular users receive the users they can assign the task to', function () {
+        User::factory()->create();
 
-        $this->actingAs($user)
+        $this->actingAs(User::factory()->create())
             ->get(route('tasks.create'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('tasks/create', TASK_PAGES_EXIST)
-                ->where('can.assign', $isAdmin)
-                ->has('users', $expectedUsers));
-    })->with([
-        'admin' => [true, 1],
-        'regular user' => [false, 0],
-    ]);
+                ->component('tasks/create')
+                ->has('users', 2));
+    });
 });
 
 describe('store', function () {
@@ -116,16 +107,16 @@ describe('store', function () {
         Storage::disk('public')->assertExists($task->image_path);
     });
 
-    test('regular users cannot assign a task', function () {
+    test('regular users can assign another user to a task they create', function () {
         $assignee = User::factory()->create();
 
         $this->actingAs(User::factory()->create())
             ->post(route('tasks.store'), validTaskPayload(Project::factory()->create(), [
                 'assigned_user_id' => $assignee->id,
             ]))
-            ->assertSessionHasErrors(['assigned_user_id' => 'Only administrators can assign tasks to users.']);
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseEmpty('tasks');
+        expect(Task::sole()->assigned_user_id)->toBe($assignee->id);
     });
 
     test('admins can create an assigned task', function () {
@@ -193,17 +184,18 @@ describe('update', function () {
             ->assertForbidden();
     });
 
-    test('regular users cannot change the assignee of their own task', function () {
+    test('regular users can assign another user to their own task', function () {
         $user = User::factory()->create();
         $task = Task::factory()->createdBy($user)->create();
+        $assignee = User::factory()->create();
 
         $this->actingAs($user)
             ->put(route('tasks.update', $task), validTaskPayload($task->project, [
-                'assigned_user_id' => $user->id,
+                'assigned_user_id' => $assignee->id,
             ]))
-            ->assertSessionHasErrors('assigned_user_id');
+            ->assertSessionHasNoErrors();
 
-        expect($task->refresh()->assigned_user_id)->toBeNull();
+        expect($task->refresh()->assigned_user_id)->toBe($assignee->id);
     });
 
     test('admins can update any task and reassign it', function () {

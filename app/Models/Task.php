@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['project_id', 'name', 'description', 'due_date', 'status'])]
+#[Fillable(['project_id', 'name', 'description', 'due_date', 'status', 'assigned_user_id'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */

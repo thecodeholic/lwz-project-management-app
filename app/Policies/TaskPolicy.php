@@ -46,12 +46,4 @@ class TaskPolicy
     {
         return $user->isAdmin() || $task->created_by === $user->id;
     }
-
-    /**
-     * Determine whether the user can assign tasks to users.
-     */
-    public function assign(User $user): bool
-    {
-        return $user->isAdmin();
-    }
 }

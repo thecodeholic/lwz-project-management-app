@@ -7,11 +7,6 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
-/**
- * The page components are built in a later phase, so their existence is not asserted.
- */
-const USER_PAGES_EXIST = false;
-
 test('regular users cannot manage users', function (string $method, string $routeName, bool $needsUser) {
     $target = User::factory()->create();
     $parameters = $needsUser ? [$target] : [];
@@ -57,7 +52,7 @@ describe('index', function () {
             ->get(route('users.index', ['search' => 'Nino']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('users/index', USER_PAGES_EXIST)
+                ->component('users/index')
                 ->has('users.data', 1)
                 ->where('users.data.0.name', 'Nino Beridze')
                 ->has('roles', count(UserRole::cases())));
