@@ -56,6 +56,13 @@ export type Task = {
     can: ModelPermissions;
 };
 
+export type StatusStat = {
+    status: Status;
+    label: string;
+    mine: number;
+    total: number;
+};
+
 export type ManagedUser = {
     id: number;
     name: string;

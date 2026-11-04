@@ -15,9 +15,11 @@ import type { Task } from '@/types';
 export default function TaskTable({
     tasks,
     showProject: withProject = true,
+    showAssignee = true,
 }: {
     tasks: Task[];
     showProject?: boolean;
+    showAssignee?: boolean;
 }) {
     return (
         <div className="overflow-x-auto rounded-xl border">
@@ -29,7 +31,9 @@ export default function TaskTable({
                             <th className="px-4 py-3 font-medium">Project</th>
                         )}
                         <th className="px-4 py-3 font-medium">Status</th>
-                        <th className="px-4 py-3 font-medium">Assignee</th>
+                        {showAssignee && (
+                            <th className="px-4 py-3 font-medium">Assignee</th>
+                        )}
                         <th className="px-4 py-3 font-medium">Due</th>
                         <th className="px-4 py-3">
                             <span className="sr-only">Actions</span>
@@ -74,15 +78,17 @@ export default function TaskTable({
                                     label={task.status_label}
                                 />
                             </td>
-                            <td className="px-4 py-3">
-                                {task.assignee ? (
-                                    task.assignee.name
-                                ) : (
-                                    <span className="text-muted-foreground">
-                                        Unassigned
-                                    </span>
-                                )}
-                            </td>
+                            {showAssignee && (
+                                <td className="px-4 py-3">
+                                    {task.assignee ? (
+                                        task.assignee.name
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            Unassigned
+                                        </span>
+                                    )}
+                                </td>
+                            )}
                             <td className="px-4 py-3">
                                 <DueDate
                                     date={task.due_date}
