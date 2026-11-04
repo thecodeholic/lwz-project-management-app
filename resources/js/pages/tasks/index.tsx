@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ListTodo, Plus, UserRound } from 'lucide-react';
+import { ListTodo, Plus, SquareKanban, UserRound } from 'lucide-react';
 import EmptyState from '@/components/empty-state';
 import ListToolbar from '@/components/list-toolbar';
 import PageHeader from '@/components/page-header';
@@ -7,7 +7,7 @@ import Pagination from '@/components/pagination';
 import TaskTable from '@/components/tasks/task-table';
 import { Button } from '@/components/ui/button';
 import { useListFilters } from '@/hooks/use-list-filters';
-import { create, index } from '@/routes/tasks';
+import { board, create, index } from '@/routes/tasks';
 import type {
     Filters,
     Option,
@@ -63,6 +63,12 @@ export default function TasksIndex({
                             >
                                 <UserRound />
                                 My tasks
+                            </Button>
+                            <Button variant="outline" asChild>
+                                <Link href={board()}>
+                                    <SquareKanban />
+                                    Board view
+                                </Link>
                             </Button>
                             {can.create && (
                                 <Button asChild>

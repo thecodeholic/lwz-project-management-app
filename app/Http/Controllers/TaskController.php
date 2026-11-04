@@ -46,6 +46,29 @@ class TaskController extends Controller
     }
 
     /**
+     * Show all tasks on a board with one column per status.
+     */
+    public function board(Request $request): Response
+    {
+        $filters = $request->only(['search', 'project_id', 'assigned_user_id']);
+
+        $tasks = Task::query()
+            ->filter($filters)
+            ->with(['project', 'assignee', 'creator'])
+            ->latest()
+            ->get();
+
+        return Inertia::render('tasks/board', [
+            'tasks' => TaskResource::collection($tasks),
+            'filters' => $filters,
+            ...$this->formOptions(),
+            'can' => [
+                'create' => $request->user()->can('create', Task::class),
+            ],
+        ]);
+    }
+
+    /**
      * Show the form for creating a task.
      */
     #[Authorize('create', Task::class)]
@@ -98,7 +121,8 @@ class TaskController extends Controller
     /**
      * Update a task.
      *
-     * The assignee is only changed when the request sends the field.
+     * The assignee is only changed when the request sends the field. Edits
+     * made from the board return to the board with its filters intact.
      */
     #[Authorize('update', 'task')]
     public function update(TaskRequest $request, Task $task): RedirectResponse
@@ -108,6 +132,10 @@ class TaskController extends Controller
         $task->save();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
+
+        if ($request->query('from') === 'board') {
+            return redirect()->back(fallback: route('tasks.board'));
+        }
 
         return to_route('tasks.show', $task);
     }

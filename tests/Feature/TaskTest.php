@@ -57,6 +57,38 @@ describe('index', function () {
     });
 });
 
+describe('board', function () {
+    test('every user sees all tasks with the board options', function () {
+        $user = User::factory()->create();
+        Task::factory()->count(2)->create();
+        Task::factory()->createdBy($user)->create();
+
+        $this->actingAs($user)
+            ->get(route('tasks.board'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('tasks/board')
+                ->has('tasks', 3)
+                ->has('statuses', 3)
+                ->has('projects', 3)
+                ->where('can.create', true));
+    });
+
+    test('tasks can be filtered by project and assignee', function () {
+        $project = Project::factory()->create();
+        $assignee = User::factory()->create();
+        $match = Task::factory()->for($project)->assignedTo($assignee)->create();
+        Task::factory()->for($project)->create();
+        Task::factory()->assignedTo($assignee)->create();
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('tasks.board', ['project_id' => $project->id, 'assigned_user_id' => $assignee->id]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('tasks', 1)
+                ->where('tasks.0.id', $match->id));
+    });
+});
+
 describe('show', function () {
     test('every user sees any task with its permissions', function () {
         $task = Task::factory()->create();
@@ -166,6 +198,22 @@ describe('update', function () {
         expect($task->refresh())
             ->name->toBe('Renamed')
             ->status->toBe(Status::Completed);
+    });
+
+    test('updating from the board returns to the board with its filters', function () {
+        $user = User::factory()->create();
+        $task = Task::factory()->createdBy($user)->create();
+        $boardUrl = route('tasks.board', ['project_id' => $task->project_id]);
+
+        $this->actingAs($user)
+            ->from($boardUrl)
+            ->put(route('tasks.update', ['task' => $task, 'from' => 'board']), validTaskPayload($task->project, [
+                'status' => Status::InProgress->value,
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect($boardUrl);
+
+        expect($task->refresh()->status)->toBe(Status::InProgress);
     });
 
     test('regular users cannot update a task created by someone else', function () {

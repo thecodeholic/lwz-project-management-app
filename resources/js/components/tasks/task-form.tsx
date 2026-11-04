@@ -22,6 +22,9 @@ export type TaskFormOptions = {
 
 /**
  * The create and edit form of a task.
+ *
+ * Pass `cancelHref` to cancel by navigating away, or `onCancel` when the form
+ * lives inside a dialog.
  */
 export default function TaskForm({
     form,
@@ -30,13 +33,19 @@ export default function TaskForm({
     options,
     submitLabel,
     cancelHref,
+    onCancel,
+    onSuccess,
+    className = 'max-w-2xl space-y-6',
 }: {
     form: RouteFormDefinition<'post'>;
     task?: Task;
     projectId?: number | null;
     options: TaskFormOptions;
     submitLabel: string;
-    cancelHref: string;
+    cancelHref?: string;
+    onCancel?: () => void;
+    onSuccess?: () => void;
+    className?: string;
 }) {
     const projectOptions = options.projects.map((project) => ({
         value: String(project.id),
@@ -51,7 +60,12 @@ export default function TaskForm({
     const selectedProjectId = task?.project_id ?? projectId;
 
     return (
-        <Form {...form} className="max-w-2xl space-y-6">
+        <Form
+            {...form}
+            className={className}
+            options={{ preserveScroll: true }}
+            onSuccess={onSuccess}
+        >
             {({ errors, processing, progress }) => (
                 <>
                     <FormField id="name" label="Name" error={errors.name}>
@@ -177,9 +191,20 @@ export default function TaskForm({
                         <Button type="submit" disabled={processing}>
                             {submitLabel}
                         </Button>
-                        <Button variant="ghost" asChild>
-                            <Link href={cancelHref}>Cancel</Link>
-                        </Button>
+                        {cancelHref && (
+                            <Button variant="ghost" asChild>
+                                <Link href={cancelHref}>Cancel</Link>
+                            </Button>
+                        )}
+                        {onCancel && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={onCancel}
+                            >
+                                Cancel
+                            </Button>
+                        )}
                     </div>
                 </>
             )}

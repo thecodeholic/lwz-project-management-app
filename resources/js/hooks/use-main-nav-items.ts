@@ -1,8 +1,14 @@
 import { usePage } from '@inertiajs/react';
-import { FolderKanban, LayoutGrid, ListTodo, Users } from 'lucide-react';
+import {
+    FolderKanban,
+    LayoutGrid,
+    ListTodo,
+    SquareKanban,
+    Users,
+} from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as projectsIndex } from '@/routes/projects';
-import { index as tasksIndex } from '@/routes/tasks';
+import { board as tasksBoard, index as tasksIndex } from '@/routes/tasks';
 import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
@@ -16,6 +22,7 @@ export function useMainNavItems(): NavItem[] {
         { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
         { title: 'Projects', href: projectsIndex(), icon: FolderKanban },
         { title: 'Tasks', href: tasksIndex(), icon: ListTodo },
+        { title: 'Board', href: tasksBoard(), icon: SquareKanban },
         ...(auth.can.manage_users
             ? [{ title: 'Users', href: usersIndex(), icon: Users }]
             : []),
